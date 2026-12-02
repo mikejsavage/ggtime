@@ -1,7 +1,7 @@
 /*
  * ggtime
  *
- * Copyright (c) 2020 Michael Savage <mike@mikejsavage.co.uk>
+ * Copyright (c) Michael Savage <mike@mikejsavage.co.uk>
  *
  * Permission to use, copy, modify, and distribute this software for any
  * purpose with or without fee is hereby granted, provided that the above
@@ -55,7 +55,24 @@ uint64_t ggtime() {
 	return to_flicks( now.QuadPart, freq.QuadPart );
 }
 
-#elif PLATFORM_LINUX || PLATFORM_OPENBSD
+#elif PLATFORM_MACOS
+
+#include <mach/mach_time.h>
+
+static constexpr uint64_t NS_PER_SECOND = UINT64_C( 1000000000 );
+
+uint64_t ggtime() {
+	mach_timebase_info_data_t scale;
+	mach_timebase_info( &scale );
+	uint64_t ticks = mach_absolute_time();
+
+	uint64_t a = ( ticks / scale.denom ) * scale.numer;
+	uint64_t b = ( ( ticks % scale.denom ) * scale.numer ) / scale.denom;
+
+	return to_flicks( a + b, NS_PER_SECOND );
+}
+
+#else
 
 #include <time.h>
 
